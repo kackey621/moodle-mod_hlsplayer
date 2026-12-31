@@ -57,7 +57,19 @@ function hlsplayer_update_instance($hlsplayer, $mform = null) {
     $hlsplayer->timemodified = time();
     $hlsplayer->id           = $hlsplayer->instance;
 
+    $old      = $DB->get_record('hlsplayer', ['id' => $hlsplayer->id], '*', MUST_EXIST);
+    $oldfiles = hlsplayer_get_file_hashes($hlsplayer);
     hlsplayer_process_file($hlsplayer);
+
+    // The stored video length belongs to the old video. It is stored again when a teacher opens the activity.
+    if (
+        ($hlsplayer->sourcetype ?? $old->sourcetype) !== $old->sourcetype
+        || ($hlsplayer->videourl ?? $old->videourl) !== $old->videourl
+        || hlsplayer_get_file_hashes($hlsplayer) !== $oldfiles
+    ) {
+        $hlsplayer->duration = 0;
+    }
+
     $result = $DB->update_record('hlsplayer', $hlsplayer);
     hlsplayer_grade_item_update($hlsplayer);
 
@@ -261,6 +273,27 @@ function hlsplayer_process_file($hlsplayer) {
             ['subdirs' => 0, 'maxbytes' => 0, 'maxfiles' => -1]
         );
     }
+}
+
+/**
+ * Returns the content hashes of the uploaded files, to find out whether they changed.
+ *
+ * @param stdClass $hlsplayer The activity record with form data.
+ * @return string[] Content hashes keyed by path name hash.
+ */
+function hlsplayer_get_file_hashes($hlsplayer) {
+    if (!isset($hlsplayer->coursemodule)) {
+        return [];
+    }
+
+    $context = context_module::instance($hlsplayer->coursemodule);
+    $hashes  = [];
+    foreach (get_file_storage()->get_area_files($context->id, 'mod_hlsplayer', 'content', 0, 'id', false) as $file) {
+        $hashes[$file->get_pathnamehash()] = $file->get_contenthash();
+    }
+    ksort($hashes);
+
+    return $hashes;
 }
 
 /**

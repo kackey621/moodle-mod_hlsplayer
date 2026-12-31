@@ -229,4 +229,31 @@ class lib_test extends \advanced_testcase {
         $this->assertFalse($this->request_file($course, $cm, $context, ['1', 'index.m3u8']));
         $this->assertFalse($this->request_file($course, $cm, $context, ['index.m3u8']));
     }
+
+    /**
+     * Test that the stored video length is kept until the video changes.
+     */
+    public function test_hlsplayer_update_instance_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $module = $this->getDataGenerator()->create_module('hlsplayer', ['course' => $course->id]);
+        $DB->set_field('hlsplayer', 'duration', 600, ['id' => $module->id]);
+
+        $data = (object) [
+            'instance'     => $module->id,
+            'coursemodule' => $module->cmid,
+            'course'       => $course->id,
+            'name'         => 'Renamed',
+            'sourcetype'   => 'url',
+            'videourl'     => $module->videourl,
+        ];
+        hlsplayer_update_instance(clone $data);
+        $this->assertEquals(600, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
+
+        $data->videourl = 'https://example.com/other.m3u8';
+        hlsplayer_update_instance(clone $data);
+        $this->assertEquals(0, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
+    }
 }

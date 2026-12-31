@@ -57,6 +57,8 @@ class external_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
+        $clock = $this->mock_clock_with_frozen();
+
         // Initial progress submission.
         $result = external::submit_progress($module->id, 10, 10, 100);
         $result = \core_external\external_api::clean_returnvalue(external::submit_progress_returns(), $result);
@@ -70,6 +72,7 @@ class external_test extends \advanced_testcase {
         $this->assertEquals(100, $progress->lastposition);
 
         // Update with higher progress.
+        $clock->bump(40);
         external::submit_progress($module->id, 50, 50, 500);
         $progress = $DB->get_record('hlsplayer_progress', ['hlsplayerid' => $module->id, 'userid' => $user->id]);
         $this->assertEquals(50, $progress->progress);
@@ -108,6 +111,9 @@ class external_test extends \advanced_testcase {
         $this->setUser($user);
 
         // Submit progress below threshold.
+        $clock = $this->mock_clock_with_frozen();
+        external::submit_progress($module->id, 0, 0, 0);
+        $clock->bump(50);
         external::submit_progress($module->id, 50, 50, 50);
 
         $cm         = get_coursemodule_from_instance('hlsplayer', $module->id);
@@ -116,6 +122,7 @@ class external_test extends \advanced_testcase {
         $this->assertNotEquals(COMPLETION_COMPLETE, $data->completionstate);
 
         // Submit progress meeting the threshold.
+        $clock->bump(50);
         external::submit_progress($module->id, 100, 95, 100);
 
         $data = $completion->get_data($cm, false, $user->id);
@@ -133,5 +140,125 @@ class external_test extends \advanced_testcase {
             $grade = $gradeitem->get_grade($user->id);
             $this->assertEquals(100, $grade->finalgrade);
         }
+    }
+
+    /**
+     * Create an activity with a known video length and log in as an enrolled student.
+     *
+     * @param int $duration The video length in seconds.
+     * @param int $allowspeeds Whether faster playback is allowed.
+     * @return \stdClass The activity.
+     */
+    private function create_activity_as_student(int $duration, int $allowspeeds = 0): \stdClass {
+        global $DB;
+        $course = $this->getDataGenerator()->create_course();
+        $module = $this->getDataGenerator()->create_module('hlsplayer', [
+            'course'            => $course->id,
+            'allowspeeds'       => $allowspeeds,
+            'completionminview' => 95,
+        ]);
+        $DB->set_field('hlsplayer', 'duration', $duration, ['id' => $module->id]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'student'));
+        return $module;
+    }
+
+    /**
+     * Get the stored progress of the current user.
+     *
+     * @param \stdClass $module The activity.
+     * @return \stdClass
+     */
+    private function get_stored_progress(\stdClass $module): \stdClass {
+        global $DB, $USER;
+        return $DB->get_record('hlsplayer_progress', ['hlsplayerid' => $module->id, 'userid' => $USER->id], '*', MUST_EXIST);
+    }
+
+    /**
+     * Test that a video cannot be reported as watched without the time for it passing.
+     */
+    public function test_submit_progress_faster_than_real_time(): void {
+        $this->resetAfterTest();
+        $module = $this->create_activity_as_student(600);
+        $clock  = $this->mock_clock_with_frozen();
+
+        // The whole video at once, also when repeated.
+        for ($i = 0; $i < 5; $i++) {
+            $result = external::submit_progress($module->id, 600, 100, 600);
+        }
+        $this->assertEquals(2, $result['percentage']);
+        $this->assertEquals(15, $this->get_stored_progress($module)->progress);
+
+        // Waiting for a long time without saving counts only up to the longest gap.
+        $clock->bump(DAYSECS);
+        external::submit_progress($module->id, 600, 100, 600);
+        $this->assertEquals(135, $this->get_stored_progress($module)->progress);
+    }
+
+    /**
+     * Test that watching normally reaches 100%.
+     *
+     * @dataProvider playback_speed_provider
+     * @param int $allowspeeds Whether faster playback is allowed.
+     * @param int $speed The playback speed.
+     */
+    public function test_submit_progress_normal_playback(int $allowspeeds, int $speed): void {
+        $this->resetAfterTest();
+        $module = $this->create_activity_as_student(600, $allowspeeds);
+        $clock  = $this->mock_clock_with_frozen();
+
+        for ($position = 0; $position <= 600; $position += 10 * $speed) {
+            external::submit_progress($module->id, $position, 0, $position);
+            $this->assertEquals($position, $this->get_stored_progress($module)->progress);
+            $clock->bump(10);
+        }
+        $this->assertEquals(100, $this->get_stored_progress($module)->percentage);
+    }
+
+    /**
+     * Playback speeds.
+     *
+     * @return array
+     */
+    public static function playback_speed_provider(): array {
+        return [
+            'normal speed' => [0, 1],
+            'double speed' => [1, 2],
+        ];
+    }
+
+    /**
+     * Test that values out of range are not stored.
+     */
+    public function test_submit_progress_out_of_range(): void {
+        $this->resetAfterTest();
+
+        $module = $this->create_activity_as_student(0);
+        external::submit_progress($module->id, -5, -5, -5);
+        $progress = $this->get_stored_progress($module);
+        $this->assertEquals([0, 0, 0], [$progress->progress, $progress->percentage, $progress->lastposition]);
+
+        external::submit_progress($module->id, 10, 9999, 10);
+        $this->assertEquals(100, $this->get_stored_progress($module)->percentage);
+
+        $module = $this->create_activity_as_student(600);
+        external::submit_progress($module->id, 10, 100, 99999);
+        $progress = $this->get_stored_progress($module);
+        $this->assertEquals([1, 600], [$progress->percentage, $progress->lastposition]);
+    }
+
+    /**
+     * Test that only users who can manage the activity set the video length.
+     */
+    public function test_submit_progress_duration(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $module = $this->create_activity_as_student(0);
+
+        external::submit_progress($module->id, 10, 10, 10, 10);
+        $this->assertEquals(0, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
+
+        $this->setAdminUser();
+        external::submit_progress($module->id, 0, 0, 0, 600);
+        $this->assertEquals(600, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
     }
 }

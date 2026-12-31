@@ -21,11 +21,16 @@ percentage = floor( maxViewedTime / videoDuration × 100 )
 ```
 
 - `maxViewedTime` — the furthest second the student has reached (never decreases)
-- `videoDuration` — obtained from the Video.js `duration()` API after video metadata loads
+- `videoDuration` — the length stored for the activity. It is stored when a teacher (anyone with `moodle/course:manageactivities`) opens the activity and the video loads
 - The result is floored to an integer and capped at **100**
 
-!!! warning "If video duration cannot be determined"
-    If the video metadata fails to load (e.g., network error), `duration` may be 0 or unavailable. In this case, percentage cannot be calculated correctly. Ensure your stream is accessible and the `.m3u8` playlist is valid.
+The server accepts viewed time only as fast as real time passes (up to 2× when playback speed adjustment is allowed). A gap of more than 2 minutes between saves counts as 2 minutes.
+
+!!! warning "Open the activity once after adding or changing a video"
+    Until a teacher has opened the activity and the video has loaded, the length is unknown and the server has to rely on the percentage sent by the student's browser. This also applies to existing activities after upgrading to v1.0.3. If the video is replaced at the same external URL, open the activity again.
+
+!!! note "What this does not prevent"
+    The server cannot tell whether someone is really watching. A student can still leave the video running, or send false progress in real time. Do not use the result as the only evidence for important grades.
 
 ### When Completion Is Triggered
 

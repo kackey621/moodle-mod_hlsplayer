@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v1.0.3] — 2026-12-31
+
+### Security
+
+- Viewing progress sent by the browser is now checked on the server: viewed time cannot grow faster than real time, and values out of range are not stored. **After upgrading, open each activity once as a teacher** so that the video length is stored; until then the percentage still comes from the browser.
+
+---
+
 ## [v1.0.2] — 2026-12-31
 
 ### Security
