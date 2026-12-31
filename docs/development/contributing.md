@@ -59,6 +59,16 @@ When reporting a bug, please include:
 
 ---
 
+## Releases
+
+1. Update `version` and `release` in `hlsplayer/version.php` and the changelog, and merge to `main`.
+2. Publish a GitHub release whose tag is the same as `release`, for example `v1.0.5`.
+3. The **Release ZIP** workflow attaches `mod_hlsplayer-<version>.zip`. Upload this file to the Moodle plugins directory, not the "Source code" archives.
+
+To attach the ZIP to an existing release, run the workflow by hand from the **Actions** tab and enter the tag.
+
+---
+
 ## Translations
 
 Language files live in `lang/{lang}/hlsplayer.php`. To add a new language:

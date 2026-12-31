@@ -1,0 +1,46 @@
+name: Release ZIP
+
+# Attaches an installable plugin ZIP to each release. The "Source code"
+# archives made by GitHub cannot be installed, because the plugin is in a
+# subfolder of the repository.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of an existing release, for example v1.0.5'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-22.04
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      - name: Build the ZIP
+        run: |
+          release=$(sed -nE "s/^\\\$plugin->release *= *'([^']+)'.*/\1/p" hlsplayer/version.php)
+          if [ "$release" != "$TAG" ]; then
+            echo "::error::The tag is '$TAG' but version.php says '$release'."
+            exit 1
+          fi
+          zip="mod_hlsplayer-${TAG#v}.zip"
+          git archive --format=zip -o "$zip" HEAD hlsplayer
+          unzip -l "$zip"
+          echo "ZIP=$zip" >> "$GITHUB_ENV"
+
+      - name: Attach the ZIP to the release
+        run: gh release upload "$TAG" "$ZIP" --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

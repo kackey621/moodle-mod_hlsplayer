@@ -22,8 +22,8 @@ A Moodle activity module that enables HLS (HTTP Live Streaming) video playback u
 
 ## Installation
 
-1.  **Download**: Clone or download this repository.
-2.  **Deploy**: Rename the folder to `hlsplayer` and place it in your Moodle `mod/` directory:
+1.  **Download**: Get `mod_hlsplayer-<version>.zip` from the [latest release](https://github.com/kackey621/moodle-mod_hlsplayer/releases), not the "Source code" archives.
+2.  **Deploy**: Extract it and place the `hlsplayer` folder in your Moodle `mod/` directory:
     ```bash
     /path/to/moodle/mod/hlsplayer
     ```

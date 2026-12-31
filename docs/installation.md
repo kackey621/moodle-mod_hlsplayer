@@ -13,7 +13,7 @@
 
 === "Step-by-step"
 
-    1. Download the latest release ZIP from the [GitHub Releases page](https://github.com/kackey621/moodle-mod_hlsplayer/releases).
+    1. Download `mod_hlsplayer-<version>.zip` from the latest release on the [GitHub Releases page](https://github.com/kackey621/moodle-mod_hlsplayer/releases). Do not use the "Source code" archives: Moodle cannot install them.
     2. Log in to Moodle as a **Site Administrator**.
     3. Go to **Site administration > Plugins > Install plugins**.
     4. Upload the ZIP file and click **Install plugin from the ZIP file**.
