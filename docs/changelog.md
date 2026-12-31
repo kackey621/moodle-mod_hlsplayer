@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v1.0.2] — 2026-12-31
+
+### Security
+
+- Uploaded video files now require course access and the `mod/hlsplayer:view` capability. All sites using uploaded files should upgrade.
+
+### Fixed
+
+- Uploaded videos failed to load in the player (404) because the generated file URL did not match the one the file handler expected
+
+---
+
 ## [v0.1.0] — 2025-04-23
 
 Initial release.
