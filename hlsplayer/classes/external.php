@@ -102,6 +102,11 @@ class external extends external_api {
         self::validate_context($context);
         require_capability('mod/hlsplayer:view', $context);
 
+        // All guests share one account, so there is no progress of a person to store.
+        if (isguestuser()) {
+            return ['status' => 'ok', 'percentage' => 0];
+        }
+
         $hlsplayer = $DB->get_record('hlsplayer', ['id' => $params['hlsplayerid']], '*', MUST_EXIST);
 
         // Only trust the video length from someone who can edit the activity anyway.

@@ -341,6 +341,28 @@ function hlsplayer_pluginfile($course, $cm, $context, $filearea, $args, $forcedo
 }
 
 /**
+ * Returns the users shown in the progress report to the current user.
+ *
+ * @param stdClass $cm The course module object.
+ * @param context $context The module context.
+ * @return stdClass[] User records keyed by user id.
+ */
+function hlsplayer_get_report_users($cm, $context) {
+    $currentgroup = groups_get_activity_group($cm, true);
+
+    // With separate groups, no group means no users, not all of them.
+    if (
+        !$currentgroup
+        && groups_get_activity_groupmode($cm) == SEPARATEGROUPS
+        && !has_capability('moodle/site:accessallgroups', $context)
+    ) {
+        return [];
+    }
+
+    return get_enrolled_users($context, '', $currentgroup, 'u.*', null, 0, 0, true);
+}
+
+/**
  * Extend the settings navigation for the HLS Player activity.
  *
  * @param settings_navigation $settingsnav The settings navigation object.

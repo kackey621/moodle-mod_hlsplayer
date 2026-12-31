@@ -35,6 +35,7 @@ namespace mod_hlsplayer\tests;
  * @covers     ::hlsplayer_update_instance
  * @covers     ::hlsplayer_delete_instance
  * @covers     ::hlsplayer_pluginfile
+ * @covers     ::hlsplayer_get_report_users
  */
 class lib_test extends \advanced_testcase {
     /**
@@ -255,5 +256,38 @@ class lib_test extends \advanced_testcase {
         $data->videourl = 'https://example.com/other.m3u8';
         hlsplayer_update_instance(clone $data);
         $this->assertEquals(0, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
+    }
+
+    /**
+     * Test that the report respects separate groups.
+     */
+    public function test_hlsplayer_get_report_users(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course    = $generator->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $module    = $generator->create_module('hlsplayer', ['course' => $course->id]);
+        $cm        = get_coursemodule_from_instance('hlsplayer', $module->id, $course->id, false, MUST_EXIST);
+        $context   = \context_module::instance($cm->id);
+
+        $student      = $generator->create_and_enrol($course, 'student');
+        $otherstudent = $generator->create_and_enrol($course, 'student');
+        $groupteacher = $generator->create_and_enrol($course, 'teacher');
+        $teacher      = $generator->create_and_enrol($course, 'teacher');
+        $editor       = $generator->create_and_enrol($course, 'editingteacher');
+        $group        = $generator->create_group(['courseid' => $course->id]);
+        groups_add_member($group, $student);
+        groups_add_member($group, $groupteacher);
+
+        $this->setUser($teacher);
+        $this->assertSame([], hlsplayer_get_report_users($cm, $context));
+
+        $this->setUser($groupteacher);
+        $this->assertEqualsCanonicalizing(
+            [$student->id, $groupteacher->id],
+            array_keys(hlsplayer_get_report_users($cm, $context))
+        );
+
+        $this->setUser($editor);
+        $this->assertArrayHasKey($otherstudent->id, hlsplayer_get_report_users($cm, $context));
     }
 }

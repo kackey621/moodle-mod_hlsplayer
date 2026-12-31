@@ -4,6 +4,19 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v1.0.4] — 2026-12-31
+
+### Security
+
+- The progress report no longer shows all students to a teacher who is in no group when the course uses separate groups
+
+### Fixed
+
+- Deleting the personal data of another activity no longer deletes the viewing progress of an unrelated HLS Player activity
+- Progress is no longer stored for guests, who all share one account; stored guest progress is deleted on upgrade
+
+---
+
 ## [v1.0.3] — 2026-12-31
 
 ### Security

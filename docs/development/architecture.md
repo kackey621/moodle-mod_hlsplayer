@@ -5,7 +5,7 @@
 | Property | Value |
 |----------|-------|
 | Component | `mod_hlsplayer` |
-| Version | `2026123101` (v1.0.3) |
+| Version | `2026123102` (v1.0.4) |
 | Maturity | ALPHA |
 | Requires | Moodle 4.5+ (`2024100700`) |
 | PHP | 8.2+ |
