@@ -29,7 +29,7 @@
  * @return bool
  */
 function xmldb_hlsplayer_upgrade($oldversion) {
-    global $DB;
+    global $CFG, $DB;
 
     $dbman = $DB->get_manager();
 
@@ -53,6 +53,13 @@ function xmldb_hlsplayer_upgrade($oldversion) {
         }
 
         upgrade_mod_savepoint(true, 2026123101, 'hlsplayer');
+    }
+
+    if ($oldversion < 2026123102) {
+        // Progress of the guest account, which all guests share, is no longer stored.
+        $DB->delete_records('hlsplayer_progress', ['userid' => $CFG->siteguest]);
+
+        upgrade_mod_savepoint(true, 2026123102, 'hlsplayer');
     }
 
     return true;

@@ -136,7 +136,7 @@ class provider implements
             return;
         }
 
-        if (!$cm = $DB->get_record('course_modules', ['id' => $context->instanceid])) {
+        if (!$cm = get_coursemodule_from_id('hlsplayer', $context->instanceid)) {
             return;
         }
 
@@ -164,7 +164,7 @@ class provider implements
             if ($context->contextlevel != CONTEXT_MODULE) {
                 continue;
             }
-            if (!$cm = $DB->get_record('course_modules', ['id' => $context->instanceid])) {
+            if (!$cm = get_coursemodule_from_id('hlsplayer', $context->instanceid)) {
                 continue;
             }
             if (!$hlsplayer = $DB->get_record('hlsplayer', ['id' => $cm->instance])) {

@@ -261,4 +261,20 @@ class external_test extends \advanced_testcase {
         external::submit_progress($module->id, 0, 0, 0, 600);
         $this->assertEquals(600, $DB->get_field('hlsplayer', 'duration', ['id' => $module->id]));
     }
+
+    /**
+     * Test that progress of guests is not stored.
+     */
+    public function test_submit_progress_guest(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $module = $this->getDataGenerator()->create_module('hlsplayer', ['course' => $course->id]);
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_ENABLED, ['courseid' => $course->id, 'enrol' => 'guest']);
+        $this->setGuestUser();
+
+        $result = external::submit_progress($module->id, 10, 10, 10);
+        $this->assertEquals(['status' => 'ok', 'percentage' => 0], $result);
+        $this->assertFalse($DB->record_exists('hlsplayer_progress', ['hlsplayerid' => $module->id]));
+    }
 }

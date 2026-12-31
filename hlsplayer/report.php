@@ -42,11 +42,8 @@ $PAGE->set_heading(format_string($course->fullname ?? ''));
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('report', 'mod_hlsplayer'));
 
-// Get current group.
-$currentgroup = groups_get_activity_group($cm, true);
-
-// Get all users in the course/group.
-$users = get_enrolled_users($context, '', $currentgroup, 'u.*', null, 0, 0, true);
+// Get the users that the current user may see.
+$users = hlsplayer_get_report_users($cm, $context);
 
 // Get progress for these users.
 $progressdata = [];
@@ -94,5 +91,9 @@ foreach ($users as $user) {
     ];
 }
 
-echo html_writer::table($table);
+if ($users) {
+    echo html_writer::table($table);
+} else {
+    echo $OUTPUT->notification(get_string('nothingtodisplay'), 'info');
+}
 echo $OUTPUT->footer();
