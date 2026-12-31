@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 
 ---
 
+## [v1.0.5] — 2026-12-31
+
+### Changed
+
+- The plugin is now marked as stable (`MATURITY_STABLE`)
+
+---
+
 ## [v1.0.4] — 2026-12-31
 
 ### Security
