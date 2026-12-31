@@ -34,6 +34,7 @@ namespace mod_hlsplayer\tests;
  * @covers     ::hlsplayer_add_instance
  * @covers     ::hlsplayer_update_instance
  * @covers     ::hlsplayer_delete_instance
+ * @covers     ::hlsplayer_pluginfile
  */
 class lib_test extends \advanced_testcase {
     /**
@@ -135,5 +136,97 @@ class lib_test extends \advanced_testcase {
         $this->assertTrue($result);
 
         $this->assertFalse($DB->record_exists('hlsplayer', ['id' => $id]));
+    }
+
+    /**
+     * Create an activity with an uploaded playlist.
+     *
+     * @return array The course, course module and module context.
+     */
+    private function create_activity_with_file(): array {
+        $course  = $this->getDataGenerator()->create_course();
+        $module  = $this->getDataGenerator()->create_module('hlsplayer', [
+            'course'     => $course->id,
+            'sourcetype' => 'file',
+        ]);
+        $cm      = get_coursemodule_from_instance('hlsplayer', $module->id, $course->id, false, MUST_EXIST);
+        $context = \context_module::instance($cm->id);
+
+        get_file_storage()->create_file_from_string([
+            'contextid' => $context->id,
+            'component' => 'mod_hlsplayer',
+            'filearea'  => 'content',
+            'itemid'    => 0,
+            'filepath'  => '/',
+            'filename'  => 'index.m3u8',
+        ], '#EXTM3U');
+
+        return [$course, $cm, $context];
+    }
+
+    /**
+     * Request a file from the content area.
+     *
+     * @param \stdClass $course The course.
+     * @param \stdClass $cm The course module.
+     * @param \context $context The module context.
+     * @param array $args The path components after the file area.
+     * @return bool|null False if the file was not found.
+     */
+    private function request_file($course, $cm, $context, array $args) {
+        return hlsplayer_pluginfile($course, $cm, $context, 'content', $args, false, ['dontdie' => true]);
+    }
+
+    /**
+     * Test that anonymous visitors cannot fetch uploaded files.
+     */
+    public function test_hlsplayer_pluginfile_not_logged_in(): void {
+        $this->resetAfterTest();
+        [$course, $cm, $context] = $this->create_activity_with_file();
+        $this->setUser(null);
+
+        $this->expectException(\moodle_exception::class);
+        $this->request_file($course, $cm, $context, ['0', 'index.m3u8']);
+    }
+
+    /**
+     * Test that users who are not enrolled cannot fetch uploaded files.
+     */
+    public function test_hlsplayer_pluginfile_not_enrolled(): void {
+        $this->resetAfterTest();
+        [$course, $cm, $context] = $this->create_activity_with_file();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $this->expectException(\moodle_exception::class);
+        $this->request_file($course, $cm, $context, ['0', 'index.m3u8']);
+    }
+
+    /**
+     * Test that enrolled users without the view capability cannot fetch uploaded files.
+     */
+    public function test_hlsplayer_pluginfile_without_capability(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $cm, $context] = $this->create_activity_with_file();
+        $user   = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student'], MUST_EXIST);
+        assign_capability('mod/hlsplayer:view', CAP_PROHIBIT, $roleid, $context->id, true);
+        $this->setUser($user);
+
+        $this->expectException(\moodle_exception::class);
+        $this->request_file($course, $cm, $context, ['0', 'index.m3u8']);
+    }
+
+    /**
+     * Test that enrolled users pass the access checks, and that unknown paths are reported as not found.
+     */
+    public function test_hlsplayer_pluginfile_not_found(): void {
+        $this->resetAfterTest();
+        [$course, $cm, $context] = $this->create_activity_with_file();
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'student'));
+
+        $this->assertFalse($this->request_file($course, $cm, $context, ['0', 'missing.m3u8']));
+        $this->assertFalse($this->request_file($course, $cm, $context, ['1', 'index.m3u8']));
+        $this->assertFalse($this->request_file($course, $cm, $context, ['index.m3u8']));
     }
 }

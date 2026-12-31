@@ -266,6 +266,9 @@ function hlsplayer_process_file($hlsplayer) {
 /**
  * Serves the files from the hlsplayer file area.
  *
+ * Access rules match view.php: the user must be able to enter the course and
+ * the activity, and must hold mod/hlsplayer:view.
+ *
  * @param stdClass $course The course object.
  * @param stdClass $cm The course module object.
  * @param context $context The context.
@@ -281,6 +284,15 @@ function hlsplayer_pluginfile($course, $cm, $context, $filearea, $args, $forcedo
     }
 
     if ($filearea !== 'content') {
+        return false;
+    }
+
+    require_login($course, true, $cm);
+    require_capability('mod/hlsplayer:view', $context);
+
+    // The first path component is the item id, which is always 0 for this area.
+    $itemid = array_shift($args);
+    if ($itemid !== '0') {
         return false;
     }
 
