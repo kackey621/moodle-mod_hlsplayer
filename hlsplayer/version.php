@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_hlsplayer';
-$plugin->version   = 2026123102;
+$plugin->version   = 2026123103;
 $plugin->requires  = 2024100700; // Moodle 4.5+.
-$plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = 'v1.0.4';
+$plugin->maturity  = MATURITY_STABLE;
+$plugin->release   = 'v1.0.5';
