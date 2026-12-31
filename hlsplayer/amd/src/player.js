@@ -44,9 +44,8 @@ define(['core/ajax', 'core/log'], function (Ajax, Log) {
             percentage = 100;
         }
 
-        if (display) {
-            display.textContent = percentage;
-        }
+        // Live streams have no fixed length (Infinity).
+        var duration = isFinite(player.duration()) ? Math.round(player.duration() || 0) : 0;
 
         Ajax.call([{
             methodname: 'mod_hlsplayer_submit_progress',
@@ -54,9 +53,16 @@ define(['core/ajax', 'core/log'], function (Ajax, Log) {
                 hlsplayerid:  hlsplayerid,
                 progress:     Math.floor(maxViewedTime),
                 percentage:   percentage,
-                lastposition: Math.floor(currentPos)
+                lastposition: Math.floor(currentPos),
+                duration:     duration
             }
-        }]);
+        }])[0].then(function (result) {
+            // Show what the server accepted.
+            if (display) {
+                display.textContent = result.percentage;
+            }
+            return result;
+        }).catch(Log.error);
     };
 
     return {
@@ -91,15 +97,15 @@ define(['core/ajax', 'core/log'], function (Ajax, Log) {
             player.ready(function () {
                 Log.debug('HLS Player ready. Max viewed: ' + maxViewedTime + ', Resume: ' + lastPosition);
 
-                // Update percentage display once duration is known.
-                player.on('loadedmetadata', function () {
-                    if (player.duration() > 0 && maxViewedTime > 0) {
-                        var pct = Math.min(100, Math.floor((maxViewedTime / player.duration()) * 100));
-                        if (display) {
-                            display.textContent = pct;
-                        }
-                    }
-                });
+                // Report the start of the visit (and, for teachers, the video length) once the duration is known.
+                var reportStart = function () {
+                    saveProgress(player, hlsplayerid, maxViewedTime, lastPosition, display);
+                };
+                if (player.readyState() >= 1) {
+                    reportStart();
+                } else {
+                    player.one('loadedmetadata', reportStart);
+                }
 
                 // Resume from last saved position.
                 if (lastPosition > 0) {

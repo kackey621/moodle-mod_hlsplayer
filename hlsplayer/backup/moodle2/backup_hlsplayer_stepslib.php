@@ -39,7 +39,7 @@ class backup_hlsplayer_activity_structure_step extends backup_activity_structure
         // Define each element separated.
         $hlsplayer = new backup_nested_element('hlsplayer', ['id'], [
             'name', 'intro', 'introformat', 'sourcetype', 'videourl',
-            'allowspeeds', 'allowseeking', 'completionminview', 'grade',
+            'allowspeeds', 'allowseeking', 'completionminview', 'grade', 'duration',
             'timecreated', 'timemodified',
         ]);
 

@@ -14,6 +14,7 @@ The plugin stores one record per student per activity instance in the `hlsplayer
 | `progress` | Maximum seconds of the video watched |
 | `percentage` | Maximum percentage of the video watched (0–100%) |
 | `lastposition` | Most recent playback position (used for resume) |
+| `credit` | Seconds that have passed but are not yet counted as viewed |
 | `timemodified` | Timestamp of the last progress update |
 
 ### What is NOT collected
@@ -62,7 +63,8 @@ The progress-saving AJAX endpoint (`mod_hlsplayer_submit_progress`) validates:
 
 1. The user is logged in and has the `mod/hlsplayer:view` capability for the specific activity
 2. The `hlsplayerid` refers to an existing activity
-3. All parameters are sanitised and type-checked before database writes
+3. All parameters are sanitised, type-checked and limited to a valid range before database writes
+4. Viewed time does not grow faster than real time
 
 No sensitive data is transmitted — only integer values for seconds watched, percentage, and playback position.
 

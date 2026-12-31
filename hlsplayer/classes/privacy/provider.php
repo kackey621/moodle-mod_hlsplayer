@@ -52,6 +52,7 @@ class provider implements
             'progress'     => 'privacy:metadata:hlsplayer_progress:progress',
             'percentage'   => 'privacy:metadata:hlsplayer_progress:percentage',
             'lastposition' => 'privacy:metadata:hlsplayer_progress:lastposition',
+            'credit'       => 'privacy:metadata:hlsplayer_progress:credit',
             'timemodified' => 'privacy:metadata:hlsplayer_progress:timemodified',
         ], 'privacy:metadata:hlsplayer_progress');
 

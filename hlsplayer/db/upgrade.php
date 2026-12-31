@@ -29,6 +29,31 @@
  * @return bool
  */
 function xmldb_hlsplayer_upgrade($oldversion) {
-    // Upgrades can be added here.
+    global $DB;
+
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026123101) {
+        $table = new xmldb_table('hlsplayer');
+        $field = new xmldb_field('duration', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'grade');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        $table = new xmldb_table('hlsplayer_progress');
+        $field = new xmldb_field('credit', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'lastposition');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Earlier versions stored any number sent by the browser.
+        $DB->set_field_select('hlsplayer_progress', 'percentage', 100, 'percentage > 100');
+        foreach (['progress', 'percentage', 'lastposition'] as $column) {
+            $DB->set_field_select('hlsplayer_progress', $column, 0, "$column < 0");
+        }
+
+        upgrade_mod_savepoint(true, 2026123101, 'hlsplayer');
+    }
+
     return true;
 }

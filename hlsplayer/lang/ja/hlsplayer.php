@@ -64,5 +64,6 @@ $string['privacy:metadata:hlsplayer_progress']              = 'HLSビデオを�
 $string['privacy:metadata:hlsplayer_progress:userid']       = 'ユーザーID。';
 $string['privacy:metadata:hlsplayer_progress:progress']     = '最大視聴時間（秒）。';
 $string['privacy:metadata:hlsplayer_progress:percentage']   = '最大視聴率。';
+$string['privacy:metadata:hlsplayer_progress:credit']       = '経過した時間のうち、まだ視聴時間として数えていない秒数。';
 $string['privacy:metadata:hlsplayer_progress:lastposition'] = '前回の再生位置のタイムスタンプ。';
 $string['privacy:metadata:hlsplayer_progress:timemodified'] = '進捗状況が最後に更新された時刻。';

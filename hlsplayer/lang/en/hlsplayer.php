@@ -64,5 +64,6 @@ $string['privacy:metadata:hlsplayer_progress']              = 'Stores the progre
 $string['privacy:metadata:hlsplayer_progress:userid']       = 'The ID of the user.';
 $string['privacy:metadata:hlsplayer_progress:progress']     = 'The maximum time viewed in seconds.';
 $string['privacy:metadata:hlsplayer_progress:percentage']   = 'The maximum percentage viewed.';
+$string['privacy:metadata:hlsplayer_progress:credit']       = 'The watching time, in seconds, that has passed but is not yet counted as viewed.';
 $string['privacy:metadata:hlsplayer_progress:lastposition'] = 'The last playback position timestamp.';
 $string['privacy:metadata:hlsplayer_progress:timemodified'] = 'The time when the progress was last updated.';

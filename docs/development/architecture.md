@@ -5,7 +5,7 @@
 | Property | Value |
 |----------|-------|
 | Component | `mod_hlsplayer` |
-| Version | `2026123100` (v1.0.2) |
+| Version | `2026123101` (v1.0.3) |
 | Maturity | ALPHA |
 | Requires | Moodle 4.5+ (`2024100700`) |
 | PHP | 8.2+ |
@@ -103,6 +103,7 @@ hlsplayer/
 | `progress` | int | Max seconds watched |
 | `percentage` | int | Max percentage watched (0–100) |
 | `lastposition` | int | Resume position in seconds |
+| `credit` | int | Real time in seconds that has passed but is not yet used for viewed time |
 | `timemodified` | int | Unix timestamp |
 
 Unique index on `(hlsplayerid, userid)` — one record per student per activity.
@@ -127,13 +128,14 @@ Unique index on `(hlsplayerid, userid)` — one record per student per activity.
 | `progress` | int | Max seconds watched |
 | `percentage` | int | Max percentage watched |
 | `lastposition` | int | Current playback position |
+| `duration` | int | Video length in seconds; stored only when sent by a user with `moodle/course:manageactivities` |
 
-**Returns:** `{'status': 'ok'}`
+**Returns:** `{'status': 'ok', 'percentage': <stored percentage>}`
 
 **Logic:**
 1. Validate parameters and context
 2. Retrieve or create `hlsplayer_progress` record
-3. Update only if new values exceed stored values (`progress` and `percentage` never decrease)
+3. Accept new viewed time only up to the real time passed since the last save, and work out `percentage` from the stored video length (`progress` and `percentage` never decrease)
 4. Always update `lastposition`
 5. If `percentage >= completionminview`: mark activity complete and update grade
 
